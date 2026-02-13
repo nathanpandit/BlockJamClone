@@ -1,0 +1,164 @@
+{
+    "tileData": [
+        {
+            "position": {
+                "x": 0,
+                "y": 5
+            }
+        },
+        {
+            "position": {
+                "x": 1,
+                "y": 5
+            }
+        },
+        {
+            "position": {
+                "x": 2,
+                "y": 4
+            }
+        },
+        {
+            "position": {
+                "x": 2,
+                "y": 5
+            }
+        },
+        {
+            "position": {
+                "x": 3,
+                "y": 3
+            }
+        },
+        {
+            "position": {
+                "x": 3,
+                "y": 4
+            }
+        },
+        {
+            "position": {
+                "x": 3,
+                "y": 5
+            }
+        },
+        {
+            "position": {
+                "x": 4,
+                "y": 3
+            }
+        },
+        {
+            "position": {
+                "x": 4,
+                "y": 4
+            }
+        },
+        {
+            "position": {
+                "x": 4,
+                "y": 5
+            }
+        },
+        {
+            "position": {
+                "x": 5,
+                "y": 3
+            }
+        },
+        {
+            "position": {
+                "x": 5,
+                "y": 4
+            }
+        },
+        {
+            "position": {
+                "x": 4,
+                "y": 2
+            }
+        },
+        {
+            "position": {
+                "x": 3,
+                "y": 2
+            }
+        },
+        {
+            "position": {
+                "x": 1,
+                "y": 4
+            }
+        }
+    ],
+    "blockData": [
+        {
+            "position": {
+                "x": 4,
+                "y": 4
+            },
+            "color": 0
+        },
+        {
+            "position": {
+                "x": 3,
+                "y": 4
+            },
+            "color": 0
+        },
+        {
+            "position": {
+                "x": 2,
+                "y": 4
+            },
+            "color": 0
+        },
+        {
+            "position": {
+                "x": 4,
+                "y": 3
+            },
+            "color": 3
+        },
+        {
+            "position": {
+                "x": 3,
+                "y": 5
+            },
+            "color": 3
+        },
+        {
+            "position": {
+                "x": 2,
+                "y": 5
+            },
+            "color": 3
+        },
+        {
+            "position": {
+                "x": 5,
+                "y": 4
+            },
+            "color": 5
+        },
+        {
+            "position": {
+                "x": 5,
+                "y": 3
+            },
+            "color": 5
+        },
+        {
+            "position": {
+                "x": 0,
+                "y": 5
+            },
+            "color": 5
+        }
+    ],
+    "mapSize": {
+        "x": 6,
+        "y": 6
+    },
+    "numberOfSlots": 8
+}
