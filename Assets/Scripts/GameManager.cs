@@ -1,21 +1,24 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using DG.Tweening;
 using UnityEngine;
 
 public static class GameManager
 {
     public static LevelData CurrentLevelData { get; set; }
-    public static int CurrentLevelNumber { get; set; } = 2;
+    public static int level { get; set; } = 0;
+    public static bool isPaused = true;
+    public static bool gameJustOpened = true;
 
     public static GridGraph gridGraph;
 
     public static GameObject levelParent;
-    public static List<Slot> slots = new List<Slot>();
+    public static List<Slot> slots = new();
 
     // Track blocks currently moving to slots with their reserved slot indices
-    private static Dictionary<Block, int> blocksInFlight = new Dictionary<Block, int>();
+    private static Dictionary<Block, int> blocksInFlight = new();
 
     public static bool performBlockMovement(Block block)
     {
@@ -74,7 +77,7 @@ public static class GameManager
         // Create a sequence of movements
         Sequence moveSequence = DOTween.Sequence();
 
-        float moveDuration = 0.3f; // Time for each grid movement
+        float moveDuration = 0.1f; // Time for each grid movement
 
         for (int i = 1; i < route.Count; i++)
         {
@@ -136,7 +139,7 @@ public static class GameManager
             Tween rearrangeTween = RearrangeBlocksOnSlots(block, targetSlot);
             rearrangeTween.OnComplete(() =>
             {
-                CheckForTriosOnSlots().OnComplete(CheckLevelCompletion);
+                CheckForTriosOnSlots();
             });
 
         });
@@ -154,12 +157,12 @@ public static class GameManager
     }
 
 
-    private static void CheckLevelCompletion()
+    public static void CheckLevelCompletion()
     {
+        Debug.Log("Checking level completion...");
         if (levelParent.GetComponentsInChildren<Block>().Length == 0)
         {
-            Debug.Log("Level Won!");
-            EventManager.Instance().OnLevelWon();
+            WinLevel();
         }
     }
 
@@ -312,12 +315,51 @@ private static Tween CheckForTriosOnSlots()
 
         // 4) Append collapse tween block (0.5s if any moved)
         seq.Append(collapse);
-
         return seq;
     }
 
     return DOTween.Sequence(); // completes immediately
 }
 
+public static void PauseGame()
+{
+    isPaused = true;
+}
 
+public static void ResumeGame()
+{
+    isPaused = false;
+}
+
+public static void StartLevel()
+{
+    LevelGenerator.Instance().StartLevel();
+}
+
+public static void ResetLevel()
+{
+    
+}
+
+public static void DestroyLevel()
+{
+    Object.Destroy(levelParent);
+}
+
+public static void WinLevel()
+{
+    Debug.Log("Level Won!");
+    DestroyLevel();
+    level++;
+    isPaused = true;
+    EventManager.Instance().OnLevelWon();
+}
+
+public static void LoseLevel()
+{
+    Debug.Log("Level Lost!");
+    DestroyLevel();
+    isPaused = true;
+    EventManager.Instance().OnLevelLost();
+}
 }

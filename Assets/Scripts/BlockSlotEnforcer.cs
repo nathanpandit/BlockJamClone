@@ -16,43 +16,48 @@ public class BlockSlotEnforcer : MonoBehaviour
     {
         while (true)
         {
+            
             // wait 10 frames
             for (int i = 0; i < 10; i++)
                 yield return null;
 
             // your code here
-            List<Slot> slots = GameManager.slots;
-            for (int i = 0; i < slots.Count; i++)
+            if (!GameManager.isPaused)
             {
-                int length = slots[i].GetComponentsInChildren<Block>().Length;
-                if (length > 1)
+                Debug.Log("Checking every 10 frames!");
+                List<Slot> slots = GameManager.slots;
+                for (int i = 0; i < slots.Count; i++)
                 {
-                    Debug.Log("There is more than one block in one slot!");
-                }
-                else if (length == 1)
-                {
-                    slots[i].occupied = true;
-                    slots[i].currentBlock = slots[i].GetComponentInChildren<Block>();
-                }
-
-                if (slots[i].currentBlock != null)
-                {
-                    if (slots[i].currentBlock.transform.position != slots[i].transform.position)
+                    int length = slots[i].GetComponentsInChildren<Block>().Length;
+                    if (length > 1)
                     {
-                        slots[i].currentBlock.transform.DOMove(slots[i].transform.position, 0.1f);
+                        Debug.Log("There is more than one block in one slot!");
                     }
-                }
-
-                if (i > 0)
-                {
-                    if (!slots[i - 1].occupied && slots[i].occupied)
+                    else if (length == 1)
                     {
-                        Block blockToMove = slots[i].currentBlock;
-                        blockToMove.transform.DOMove(slots[i - 1].transform.position, 0.1f);
-                        slots[i - 1].occupied = true;
-                        slots[i - 1].currentBlock = blockToMove;
-                        slots[i].occupied = false;
-                        slots[i].currentBlock = null;
+                        slots[i].occupied = true;
+                        slots[i].currentBlock = slots[i].GetComponentInChildren<Block>();
+                    }
+
+                    if (slots[i].currentBlock != null)
+                    {
+                        if (slots[i].currentBlock.transform.position != slots[i].transform.position)
+                        {
+                            slots[i].currentBlock.transform.DOMove(slots[i].transform.position, 0.1f);
+                        }
+                    }
+
+                    if (i > 0)
+                    {
+                        if (!slots[i - 1].occupied && slots[i].occupied)
+                        {
+                            Block blockToMove = slots[i].currentBlock;
+                            blockToMove.transform.DOMove(slots[i - 1].transform.position, 0.1f);
+                            slots[i - 1].occupied = true;
+                            slots[i - 1].currentBlock = blockToMove;
+                            slots[i].occupied = false;
+                            slots[i].currentBlock = null;
+                        }
                     }
                 }
             }

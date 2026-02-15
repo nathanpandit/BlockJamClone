@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEditor.Tilemaps;
 using UnityEngine;
 
-public class LevelGenerator : MonoBehaviour
+public class LevelGenerator : Singleton<LevelGenerator>
 {
     [Header("Prefabs")]
     public GameObject gridPrefab;
@@ -29,7 +29,7 @@ public class LevelGenerator : MonoBehaviour
         {BlockColor.Yellow, Color.yellow}
     };
     
-    public void Start()
+    public void StartLevel()
     {
         ReadLevelData();
         GenerateLevel();
@@ -37,13 +37,8 @@ public class LevelGenerator : MonoBehaviour
     
     private void ReadLevelData()
     {
-        // First try to read from GameManager
-        levelData = GameManager.CurrentLevelData;
-        
-        // If not set, try to load from file
-        if (levelData == null)
-        {
-            int levelIndex = GameManager.CurrentLevelNumber;
+
+            int levelIndex = GameManager.level;
             TextAsset jsonFile = Resources.Load<TextAsset>($"Levels/Level_{levelIndex}");
             
             if (jsonFile != null)
@@ -54,12 +49,10 @@ public class LevelGenerator : MonoBehaviour
             else
             {
                 Debug.LogError($"Level data is null and could not load Level_{levelIndex} from Resources!");
-                return;
             }
-        }
     }
     
-    private void GenerateLevel()
+    public void GenerateLevel()
     {
         if (levelData == null) return;
         
@@ -68,9 +61,10 @@ public class LevelGenerator : MonoBehaviour
         {
             Destroy(levelParent);
         }
-
+        
         levelParent = new GameObject("Level");
         GameManager.gridGraph = new GridGraph();
+        GameManager.slots = new();
 
         // Create grid parent
         GameObject gridParent = new GameObject("Grids");
