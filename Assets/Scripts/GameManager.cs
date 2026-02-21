@@ -20,6 +20,20 @@ public static class GameManager
     // Track blocks currently moving to slots with their reserved slot indices
     private static Dictionary<Block, int> blocksInFlight = new();
 
+    /// <summary>
+    /// Returns true if any block is currently being animated (moving from grid, to slot, or rearranging).
+    /// </summary>
+    public static bool IsAnyBlockMoving()
+    {
+        if (blocksInFlight.Count > 0) return true;
+        if (levelParent == null) return false;
+        foreach (Block b in levelParent.GetComponentsInChildren<Block>())
+        {
+            if (DOTween.IsTweening(b.transform)) return true;
+        }
+        return false;
+    }
+
     public static bool performBlockMovement(Block block)
     {
         // Get the current grid from the block's parent
@@ -139,7 +153,7 @@ public static class GameManager
             Tween rearrangeTween = RearrangeBlocksOnSlots(block, targetSlot);
             rearrangeTween.OnComplete(() =>
             {
-                CheckForTriosOnSlots();
+                TriggerTrioCheck();
             });
 
         });
@@ -156,6 +170,44 @@ public static class GameManager
         slot.occupied = (block != null);
     }
 
+
+    /// <summary>Sorts blocks by color in the given slot range, then triggers trio check when done.</summary>
+    public static void SortSlotsByColorAndTriggerTrioCheck(int startIndex, int endIndex)
+    {
+        if (startIndex < 0 || endIndex >= slots.Count || startIndex > endIndex) return;
+
+        List<Block> blocks = new List<Block>();
+        for (int i = startIndex; i <= endIndex; i++)
+        {
+            if (slots[i].currentBlock != null)
+            {
+                blocks.Add(slots[i].currentBlock);
+                slots[i].currentBlock = null;
+                slots[i].occupied = false;
+            }
+        }
+        blocks.Sort((a, b) => ((int)a.color).CompareTo((int)b.color));
+
+        Sequence sortSeq = DOTween.Sequence();
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            Block b = blocks[i];
+            Slot s = slots[startIndex + i];
+            s.currentBlock = b;
+            s.occupied = true;
+            b.transform.SetParent(s.transform);
+            sortSeq.Join(b.transform.DOMove(s.transform.position, 0.1f).SetEase(Ease.InOutQuad));
+        }
+        sortSeq.OnComplete(TriggerTrioCheck);
+        sortSeq.Play();
+    }
+
+    /// <summary>Call from BlockSlotEnforcer (or elsewhere) when block layout changes and trios may have formed.</summary>
+    public static void TriggerTrioCheck()
+    {
+        Tween t = CheckForTriosOnSlots();
+        if (t != null) t.Play();
+    }
 
     public static void CheckLevelCompletion()
     {
@@ -252,7 +304,18 @@ private static Tween CheckForTriosOnSlots()
                 .Join(b3.transform.DOScale(Vector3.zero, 0.1f).SetEase(Ease.InOutQuad))
         );
 
-        // 2) Destroy + clear trio slots (instant step)
+        // Build move list - do NOT update slot state here; BlockSlotEnforcer would "undo" it
+        // before we reparent, causing reoccupation. We update state in the callback with reparent.
+        var moveList = new List<(Block block, Slot fromSlot, Slot toSlot)>();
+        for (int from = i + 3; from < count; from++)
+        {
+            int to = from - 3;
+            Block moving = slots[from].currentBlock;
+            if (moving != null)
+                moveList.Add((moving, slots[from], slots[to]));
+        }
+
+        // 2) Destroy trio + update slot state + reparent (all atomically to avoid reoccupation)
         seq.AppendCallback(() =>
         {
             Object.Destroy(b1.gameObject);
@@ -262,56 +325,35 @@ private static Tween CheckForTriosOnSlots()
             s1.currentBlock = null; s1.occupied = false;
             s2.currentBlock = null; s2.occupied = false;
             s3.currentBlock = null; s3.occupied = false;
+
+            foreach (var (block, fromSlot, toSlot) in moveList)
+            {
+                fromSlot.currentBlock = null;
+                fromSlot.occupied = false;
+                toSlot.currentBlock = block;
+                toSlot.occupied = true;
+                block.transform.SetParent(toSlot.transform, true);
+            }
+
+            for (int k = count - 3; k < count; k++)
+            {
+                slots[k].currentBlock = null;
+                slots[k].occupied = false;
+            }
         });
 
-        // 3) Prepare collapse mapping + list of move tweens (synchronously)
-        // We'll create all move tweens now (still before playback reaches them).
+        // 3) Collapse: DOLocalMove to (0,0,0) - tween in local space to avoid world-position glitches
         Sequence collapse = DOTween.Sequence();
-
-        for (int from = i + 3; from < count; from++)
+        foreach (var (block, fromSlot, toSlot) in moveList)
         {
-            int to = from - 3;
-
-            Block moving = slots[from].currentBlock;
-
-            // clear donor
-            slots[from].currentBlock = null;
-            slots[from].occupied = false;
-
-            // assign receiver
-            slots[to].currentBlock = moving;
-            slots[to].occupied = (moving != null);
-
-            if (moving != null)
-            {
-                // Parent now or on complete—either is fine. Parent now keeps hierarchy consistent during tween.
-                moving.transform.SetParent(slots[to].transform);
-
-                collapse.Join(moving.transform
-                    .DOMove(slots[to].transform.position, 0.1f)
-                    .SetEase(Ease.InOutQuad));
-            }
+            collapse.Join(block.transform
+                .DOLocalMove(Vector3.zero, 0.1f)
+                .SetEase(Ease.InOutQuad));
         }
 
-        // clear tail
-        for (int k = count - 3; k < count; k++)
-        {
-            slots[k].currentBlock = null;
-            slots[k].occupied = false;
-        }
-
-        // UPDATE IN-FLIGHT BLOCKS: shift their target indices down by 3 if they're after the trio
-        List<Block> blocksToUpdate = new List<Block>(blocksInFlight.Keys);
-        foreach (Block inFlightBlock in blocksToUpdate)
-        {
-            int currentTargetIndex = blocksInFlight[inFlightBlock];
-            // If the target slot is after the trio (index i+2), shift it down by 3
-            if (currentTargetIndex > i + 2)
-            {
-                blocksInFlight[inFlightBlock] = currentTargetIndex - 3;
-                Debug.Log($"Updated in-flight block target from {currentTargetIndex} to {currentTargetIndex - 3}");
-            }
-        }
+        // NOTE: Do NOT shift blocksInFlight indices. The collapse moves block CONTENT left,
+        // but slot indices stay fixed. The rightmost 3 slots (i+3 onward) are now empty.
+        // In-flight blocks targeting those slots should still go there.
 
         // 4) Append collapse tween block (0.5s if any moved)
         seq.Append(collapse);

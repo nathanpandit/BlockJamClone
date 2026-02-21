@@ -9,3 +9,16 @@ public class LevelData
     public Vector2Int mapSize;
     public int numberOfSlots;
 }
+
+[System.Serializable]
+public class TileData
+{
+    public Vector2Int position;
+}
+
+[System.Serializable]
+public class BlockData
+{
+    public Vector2Int position;
+    public BlockColor color;
+}

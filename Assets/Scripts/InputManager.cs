@@ -13,7 +13,7 @@ public class InputManager : Singleton<InputManager>
             if (hit.collider != null)
             {
                 Block block = hit.transform.gameObject.GetComponent<Block>();
-                if (block != null)
+                if (block != null && !block.isMoving)
                 {
                     GameManager.performBlockMovement(block);
                 }
